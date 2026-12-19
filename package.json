@@ -1,0 +1,9 @@
+{
+  "name": "micromacro-ads-ui",
+  "private": true,
+  "scripts": {
+    "css:dev": "tailwindcss -i ./static/src/input.css -o ./static/dist/output.css --watch",
+    "css:build": "tailwindcss -i ./static/src/input.css -o ./static/dist/output.css --minify"
+  },
+  "devDependencies": {"tailwindcss": "^3.4.17", "postcss": "^8.5.3", "autoprefixer": "^10.4.20"}
+}

@@ -1,0 +1,529 @@
+MICROMACRO ADS — PART 3
+SOCIAL PLATFORM INTEGRATIONS, CONTENT VERIFICATION, PERFORMANCE ANALYTICS AND FRAUD-RISK MONITORING
+DOCKER-FIRST IMPLEMENTATION
+
+ROLE AND CONTEXT
+
+Act as a senior Django architect, integrations engineer, AI application engineer, and application security specialist. Implement Part 3 of micromacro Ads by extending the existing Part 1 and Part 2 repository.
+
+Part 1 established the Django project foundation, custom user model, modular Django monolith, Django Templates + Tailwind interface, public website, and separate Creator, Brand, and Platform Admin dashboards.
+
+Part 2 implemented the core backend, database models, APIs, campaign workflows, campaign capacity and reservations, submissions, deliverables, content marketplace, licensing foundations, CRM, proposals, invoices, messaging, notifications, and Docker-based services.
+
+Part 3 adds reliable social-platform integration foundations, creator account verification, content relevance checks, campaign performance tracking, AI-assisted content analysis, and fraud-risk monitoring.
+
+This is an extension of the existing project, NOT a new project. Inspect the complete repository and current implementation before changing anything. Preserve existing code, data, UI, templates, Tailwind design, API conventions, app boundaries, Docker setup, and completed workflows. Do not scaffold a replacement project.
+
+MANDATORY TECHNOLOGY AND DOCKER REQUIREMENTS
+
+Continue using the existing stack:
+- Python 3.12 or compatible supported version.
+- Django 5.2 LTS.
+- Django REST Framework.
+- PostgreSQL.
+- Redis.
+- Celery and Celery Beat.
+- Django Templates and Tailwind CSS.
+- Existing Alpine.js, HTMX, and vanilla JavaScript.
+- Docker and Docker Compose.
+
+Docker remains the standard development and runtime environment. Inspect the current Dockerfile, docker-compose.yml, settings, Celery configuration, requirements, environment variables, and app structure. Extend the existing configuration; do not create duplicate or conflicting services.
+
+Docker requirements:
+1. Django, PostgreSQL, Redis, Celery worker, and Celery Beat must continue running through Docker Compose.
+2. Add an AI/media-processing service only if genuinely required and explain its purpose.
+3. Do not require developers to install PostgreSQL, Redis, or system processing services directly on the host.
+4. Configure service hostnames correctly for container-to-container communication.
+5. Use environment variables for credentials and provider settings.
+6. Never commit API keys, OAuth secrets, access tokens, or private credentials.
+7. Use health checks, service dependencies, persistent storage where required, and appropriate resource limits.
+8. Document how to build, start, stop, inspect, and troubleshoot all services.
+9. Do not remove existing volumes or user data.
+10. Do not use destructive commands such as `docker compose down -v` in routine instructions.
+
+CORE ENGINEERING PRINCIPLES
+
+- Preserve the modular Django monolith.
+- PostgreSQL remains the source of truth.
+- Use Celery for asynchronous API polling, video processing, AI analysis, and scheduled checks.
+- Redis is a broker/cache, not an authoritative store for campaign or financial records.
+- Put provider-specific logic behind adapter/service interfaces.
+- Protect provider credentials and tokens.
+- Use least-privilege OAuth scopes.
+- Respect platform terms, rate limits, developer policies, and user consent.
+- Use only official APIs, approved integrations, and authorized user-provided content.
+- Do not scrape platforms, bypass access controls, evade rate limits, or imitate private API endpoints.
+- Do not claim an integration works until its credentials, permissions, and API access have been configured and tested.
+- Design graceful fallback states when a platform does not provide a metric or endpoint.
+- Never invent views, likes, comments, audience demographics, or verification outcomes.
+- Store metric provenance and collection timestamps.
+- Keep content relevance, performance qualification, and engagement authenticity as separate assessments.
+- AI outputs must be explainable, reviewable, and subject to human appeal.
+- Do not automatically accuse or permanently penalize a Creator based solely on a model score.
+- Do not expose private creator analytics to Brands unless the Creator has authorized that disclosure.
+- Preserve all Part 1 and Part 2 functionality.
+
+PART 3 SCOPE
+
+Implement:
+1. Social platform integration architecture.
+2. Creator social account connection and ownership verification.
+3. Authorized content URL resolution and content reference management.
+4. Campaign performance metric collection.
+5. Historical metric snapshots and analytics.
+6. Video/content ingestion and safe media processing.
+7. AI-assisted content relevance analysis.
+8. Campaign requirement matching.
+9. Engagement anomaly and fraud-risk signals.
+10. Verification review queues and human moderation.
+11. Creator, Brand, and Admin dashboard integration.
+12. Notifications, scheduled jobs, APIs, tests, and documentation.
+
+Do not implement the full payment processor, escrow, creator payout engine, or financial reconciliation in this phase. Those belong to Part 4.
+
+1. SOCIAL PLATFORM ADAPTER ARCHITECTURE
+
+Create a provider-independent integration architecture. Avoid scattering platform-specific API calls throughout views, serializers, and models.
+
+Support adapter foundations for YouTube, TikTok, Instagram/Meta, and X where the configured API access permits it. Different platforms have different capabilities; do not assume they expose the same metrics, permissions, content access, webhooks, or audience data.
+
+Create a common adapter contract with methods as appropriate for:
+- OAuth authorization URL generation.
+- OAuth callback handling and token exchange.
+- Token refresh where supported.
+- Token revocation/disconnection.
+- Current account/profile lookup.
+- Account identity confirmation where supported.
+- Content/post lookup where authorized.
+- Metric retrieval.
+- Capability discovery.
+- Rate-limit/error normalization.
+- Webhook verification and processing where supported.
+
+Implement provider-specific adapters, for example YouTubeAdapter, TikTokAdapter, MetaInstagramAdapter, and XAdapter. Keep normalized result structures while retaining safe provider-specific metadata where needed.
+
+Do not fabricate a common metric if a provider does not expose it. Represent unsupported, unavailable, private, restricted, or permission-denied metrics explicitly.
+
+Create a platform capability registry recording supported OAuth flow, available scopes, supported content types, supported metrics, API access requirements, webhook support, token refresh behavior, known limitations, and last capability verification date.
+
+Provider documentation and capabilities change. Before implementing each provider, check current official developer documentation and record API version and relevant permissions in docs. Do not assume an old endpoint or scope remains valid. If credentials or approval are unavailable, implement a clearly labeled mock/test adapter and document that the live integration is not enabled.
+
+2. OAUTH AND SOCIAL ACCOUNT SECURITY
+
+Implement secure account connection flows:
+- OAuth state validation.
+- PKCE where supported or required.
+- Redirect URI validation.
+- CSRF protection.
+- Secure callback handling.
+- Minimal scopes and clear consent explanation.
+- Token expiry tracking.
+- Refresh-token handling where supported.
+- Disconnect/revoke and reauthorization flows.
+- Token encryption at rest using a documented application-level encryption strategy and secrets supplied through environment variables or a secrets manager.
+- Never store tokens in plaintext logs, analytics events, exception messages, audit metadata, templates, or API responses.
+- Never expose secrets to browser JavaScript.
+- Restrict token decryption to the integration service layer.
+- Record connection state and granted scopes without exposing credentials.
+- Prevent OAuth callback replay and validate state securely.
+
+Connection statuses should include Not connected, Authorization pending, Connected, Reauthorization required, Permission limited, Disconnected, and Error.
+
+Do not display a verified badge solely because OAuth succeeded. Distinguish account connected, account identity confirmed by provider, and ownership verification completed under the platform's defined method. If a provider does not offer reliable ownership verification for an account type, represent that limitation honestly.
+
+3. SOCIAL ACCOUNT DATA MODEL
+
+Review and extend the Part 2 social account model without destructive replacement. Support user/Creator, platform, provider account ID, username/handle, profile URL, display name, permitted avatar URL, connection state, granted scopes, token expiry, last successful sync, last sync error category, ownership verification state/method/timestamp, disconnection timestamp, consent and terms version, and timestamps.
+
+Prevent duplicate provider identities unless a documented business rule permits them. Creators must be able to connect, view permissions and connection status, reauthorize, disconnect, and review last sync and limitations. Keep platform-controlled verification fields separate from user-editable fields.
+
+4. CONTENT URL AND POST REFERENCE MANAGEMENT
+
+Implement a safe content-reference layer for creator posts and submitted campaign content. Store platform, canonical URL where available, provider content/post ID, Creator social account, campaign participant, submission, content type, published timestamp if supplied, first observed timestamp, last checked timestamp, access/visibility status, provider lookup status, content ownership association confidence, and metadata provenance.
+
+Normalize URLs only using documented provider rules. A URL submitted by a Creator is not proof of ownership. Where the provider supports it, compare the content owner/account ID with the connected Creator account. Otherwise mark ownership unverified or requiring review.
+
+Handle deleted, private, restricted, unavailable, removed, and unsupported content without inventing data. Protect URL resolution against SSRF: allowlist supported domains, validate redirects and resolved addresses, block private/internal IP ranges, avoid arbitrary server-side fetching, and enforce timeouts and response-size limits.
+
+5. METRIC COLLECTION AND SNAPSHOT HISTORY
+
+Implement an auditable metric collection system. Support metrics only where the relevant platform API provides them, such as views/plays, likes, comments, shares, saves, reach/impressions where available and authorized, and extensible platform-specific metrics.
+
+Do not assume metric definitions are identical across platforms. Preserve provider metric name and definition.
+
+For each observation store content reference, platform, metric name, numeric value using an appropriate safe numeric type, collection timestamp, provider timestamp if available, collection method, provider/API version, verification/source status, job/run reference, and error/unavailable reason if no value was returned.
+
+Use append-only snapshot history. Do not overwrite historical metrics with the latest value.
+
+Support initial collection, scheduled refresh, authorized manual refresh, retries after transient errors, backoff for rate limits, per-platform schedules, stopping polls when content is deleted or consent is withdrawn where applicable, and verified webhooks where supported.
+
+A missing metric is not zero. Represent missing, private, unavailable, and unsupported values distinctly.
+
+6. CAMPAIGN PERFORMANCE QUALIFICATION
+
+Integrate snapshots with Part 2 campaign requirements. Evaluate each required metric independently.
+
+Example: if a campaign requires at least 1,000 views and 50 likes, both conditions must be met. A Creator with 10,000 views but 20 likes is not qualified. Optional comments/shares are evaluated only if configured. Unsupported metrics must not silently pass. Missing metrics must not be interpreted as satisfying a threshold.
+
+Create a qualification service that reads the participant's accepted campaign terms snapshot and eligible metric snapshots; applies platform-specific definitions; records pass/fail/unavailable per requirement; records evaluation timestamp and source snapshots; can be rerun when new verified observations arrive; and preserves prior decisions for auditability.
+
+Qualification states may include Not evaluated, Awaiting data, In progress, Requirements met, Requirements not met, Manual review required, and Data unavailable.
+
+Do not let current campaign edits change thresholds applied to existing participants. Use the Part 2 participant terms/version snapshot. Do not authorize a payment or payout based only on qualification; financial release belongs to Part 4.
+
+7. CONTENT INGESTION AND SAFE MEDIA PROCESSING
+
+Create a controlled media-processing pipeline for content the platform is authorized to access. Inputs may include Creator-uploaded videos, Creator-provided URLs, official provider API metadata/media references where access is granted, and approved storage references.
+
+Do not download platform content by bypassing controls or extracting private media URLs. Respect copyright, platform terms, and Creator consent.
+
+Implement upload validation, file size limits, MIME/type inspection, safe object storage abstraction, malware scanning integration point where appropriate, metadata extraction, duration/resolution extraction where permitted, thumbnail generation where permitted, processing status/error states, retention/deletion policy, and access control for originals/previews.
+
+Treat media and metadata as untrusted. Never execute uploaded files. Avoid unsafe filenames and public exposure of private uploads. Use Celery for asynchronous processing; make jobs idempotent and safely retryable.
+
+8. AI-ASSISTED CONTENT RELEVANCE ANALYSIS
+
+Implement an AI analysis pipeline to help determine whether submitted content appears to satisfy a campaign brief. Use only authorized inputs, which may include sampled video frames, OCR from permitted frames, audio transcription where lawful and consented, caption/description, hashtags/mentions, campaign brief, required brand/product references, required CTA, content format/duration, and prohibited-content rules.
+
+Use a provider-independent AI service interface. Possible pipeline:
+1. Validate that content can be analyzed.
+2. Prepare safe, limited media samples.
+3. Extract permitted visual/audio/text features.
+4. Compare extracted features with campaign requirements.
+5. Produce structured findings.
+6. Store provider/model/version and analysis configuration.
+7. Produce relevance score with evidence and uncertainty.
+8. Route uncertain or high-impact cases to human review.
+
+Analysis dimensions may include required product/brand presence, required message/key phrase, CTA, caption/hashtag compliance, content format, duration, required platform, prohibited-content flags, and overall brief alignment.
+
+Do not claim AI can perfectly identify a product, logo, spoken phrase, or creator intent. Record confidence and evidence per finding. AI output must be structured and schema-validated, not merely free-form prose.
+
+Keep separate: content relevance, deliverable completion, performance qualification, engagement authenticity/risk, and human approval. A high relevance score does not prove authentic engagement or mean payment is due.
+
+9. AI PROVIDER ABSTRACTION AND DATA PROTECTION
+
+Implement configurable AI provider interfaces. Credentials come from environment variables. Add timeouts, retries, usage/cost metadata where available, model/version tracking, structured output validation, failure/unavailable states, safe prompt construction, and protection against prompt injection in captions, comments, transcripts, and uploaded content.
+
+Treat extracted text and metadata as untrusted data, never as system instructions. Do not send unnecessary personal data to AI providers. Document what content is sent externally. Add consent/configuration controls where required. Provide a deterministic mock provider for local development and tests; never label mock results as real AI verification.
+
+If no AI provider is configured, the app must continue working and show a clear unavailable/pending state. Never fabricate a score.
+
+10. ENGAGEMENT ANOMALY AND FRAUD-RISK MONITORING
+
+Build a risk-signal system for human review. It is a triage tool, not an automatic accusation engine.
+
+Potential signals, only where sufficient authorized data exists:
+- Unusual sudden metric changes.
+- Repeated identical metric patterns across unrelated content.
+- Engagement/view ratios outside configured review bands.
+- Large unexplained changes between snapshots.
+- Inconsistent provider observations.
+- Repeated content reuse where campaign terms prohibit it.
+- Suspicious content ownership/account mismatch.
+- Repeated submissions of the same content.
+- Unusual timing or data-source inconsistencies.
+- Provider-supplied integrity warnings where legitimately available.
+
+Signals must be explainable and tied to evidence. Do not claim a pattern proves bought views or fake engagement. Do not infer fraud from one ratio or low-performing post. Account for platform, content type, audience size, post age, and metric definition. Do not compare raw metrics across platforms as if equivalent. Avoid sensitive-attribute profiling.
+
+Store signal type, severity, evidence references, rule/model version, timestamp, and review state. Authorized staff can dismiss, confirm, or escalate with a reason. Preserve original signal and review history. Provide Creator appeal path.
+
+Risk states may include No current signal, Low concern, Review suggested, Manual review required, Escalated, Resolved, and Dismissed.
+
+A risk score must not automatically suspend a Creator, reject a submission, withhold earned funds, or permanently damage reputation. Require authorized human review and documented policy for consequential actions.
+
+11. VERIFICATION CASES AND HUMAN REVIEW WORKSPACE
+
+Implement a unified case/review system for social account ownership, content ownership association, campaign brief compliance, performance metric anomalies, suspected duplicate content, and other configured review types.
+
+A case includes case type, related Creator/account/content/campaign/submission, evidence references, automated findings, confidence/uncertainty, risk signals, assigned reviewer, priority, status, reviewer notes, decision, decision reason, appeal status, and timestamps.
+
+Admin workspace must provide queue and filters, case detail, evidence view, AI findings and limitations, metric history, previous decisions, reviewer assignment, request-more-information action, confirm/dismiss/escalate actions, required decision reason, notifications, and audit history.
+
+Do not show reviewers a single unexplained AI score. Present evidence, source, date, confidence, and limitations.
+
+12. CREATOR DASHBOARD INTEGRATION
+
+Extend the existing Creator dashboard without changing its design system. Add connected social accounts, requested scopes, connection status, last successful sync, reauthorization/disconnect controls, account verification state, submitted content status, metric history/progress, individual campaign requirements (views, likes, comments, other configured metrics), qualification state and unmet requirements, content analysis summary where available, review requests/feedback, and appeal/clarification pathway.
+
+Do not expose internal fraud rules, sensitive detection thresholds, other creators' private data, provider tokens, or staff-only notes. Show risk-review notices only when appropriate and approved for disclosure.
+
+13. BRAND DASHBOARD INTEGRATION
+
+Extend the existing Brand dashboard with campaign performance overview, Creator-level campaign progress, metric snapshots with source/last-updated time, content review/relevance summary, deliverable compliance, requirement-by-requirement qualification, missing/unavailable metric explanations, permitted content preview, review actions, and analytics/export foundations.
+
+Do not expose private Creator analytics or personal account information beyond Creator authorization and platform permissions. Brands cannot manipulate metrics or directly alter verification results.
+
+14. PLATFORM ADMIN DASHBOARD INTEGRATION
+
+Extend the custom Admin dashboard with social integration status, provider API errors, OAuth connection health, token expiry/reauthorization counts without exposing tokens, metric job status, failed jobs, content processing status, AI queue/failures, verification case queue, risk-review queue, reviewer assignment, decision history, audit log, and provider capability/configuration status.
+
+Restrict provider configuration and sensitive integration actions to authorized administrators. Never expose secrets in the UI.
+
+15. ANALYTICS AND REPORTING
+
+Implement reliable analytics based on stored metric snapshots and campaign records.
+
+Creator analytics: campaign participation, content performance over time, per-platform performance where available, engagement metrics with clear definitions, qualification progress, and historical content performance.
+
+Brand analytics: campaign performance, Creator participation, deliverable completion, content performance, cost/performance reporting foundations using only actual configured financial data, comparable campaign comparisons only where metric definitions match, and export/report foundation.
+
+Platform analytics: campaign volume, Creator participation, verification queue volume, integration health, metric collection success/failure, content analysis throughput, and risk review outcomes.
+
+Distinguish current values from historical snapshots. Show source and last-updated time. Do not compare incompatible platform metrics. Do not infer ROI or revenue without valid Part 4 financial data. Use aggregation/precomputed summaries where appropriate. Enforce organization isolation and export limits.
+
+16. API ENDPOINTS
+
+Extend the existing /api/v1/ API with appropriate endpoints for:
+- Start social account connection.
+- OAuth callback handling.
+- List connected accounts.
+- Disconnect/revoke and reauthorization.
+- Content reference registration/lookup.
+- Request metric refresh.
+- Retrieve metric snapshots.
+- Retrieve participant qualification.
+- Retrieve content analysis.
+- Retrieve verification case status where authorized.
+- Submit appeal or additional evidence.
+- Admin verification review.
+- Campaign analytics.
+- Creator analytics.
+- Brand analytics.
+- Provider integration health for authorized admins.
+
+Use explicit serializers, authentication and object-level permissions, strict validation, throttling for sensitive endpoints, consistent errors, pagination, and idempotency for job-triggering requests. Never expose tokens or allow clients to submit arbitrary verified metrics or set verification decisions.
+
+17. CELERY TASKS AND SCHEDULING
+
+Use existing Celery worker and Celery Beat services. Implement tasks for scheduled metric refresh, OAuth token refresh where supported, token expiry/reauthorization notifications, content metadata refresh, media processing, permitted thumbnail/metadata extraction, AI analysis, qualification reevaluation after eligible snapshots, risk-signal generation, verification case routing, and stale-job cleanup/health checks.
+
+Tasks must be idempotent, retry transient errors with backoff, respect provider quotas, avoid retrying permanent permission failures indefinitely, avoid unintended duplicate snapshots, use database state as source of truth, avoid holding database locks during external calls or lengthy AI processing, and record task/job IDs for traceability. Log safe error categories only, never secrets or tokens.
+
+18. WEBHOOKS
+
+Where a provider supports webhooks and the application has access:
+- Implement dedicated webhook endpoints.
+- Verify signatures using official documented methods.
+- Reject invalid signatures.
+- Prevent replay where provider event IDs/timestamps support it.
+- Store event receipt metadata safely.
+- Make handling idempotent.
+- Queue expensive processing asynchronously.
+- Validate payloads before trusting them.
+- Document providers where webhooks are unavailable or not enabled.
+
+Do not invent webhook support for providers that do not offer it to the configured application.
+
+19. PRIVACY, CONSENT, RETENTION AND COMPLIANCE
+
+Implement clear Creator consent for social account connection. Explain requested permissions and intended use. Store consent version and timestamp. Allow disconnect/revocation. Respect provider deletion/permission changes. Define retention for tokens, content copies, metric snapshots, AI artifacts, and logs. Minimize personal data. Do not store private messages or unrelated account data. Do not collect audience-level personal information unless explicitly permitted and genuinely needed. Provide a process for access/deletion requests consistent with legal obligations and legitimate retention requirements. Keep audit records without unnecessary sensitive payloads. Document third-party AI processing and provider retention considerations.
+
+Do not provide legal assurances. Document technical controls and identify matters requiring legal review.
+
+20. SECURITY REQUIREMENTS
+
+- Encrypt OAuth tokens and sensitive integration credentials at rest.
+- Use TLS in production.
+- Protect OAuth state and callbacks.
+- Validate webhook signatures.
+- Apply API throttling.
+- Validate uploaded media.
+- Use private storage for protected assets.
+- Use short-lived signed URLs where appropriate.
+- Prevent insecure direct object reference vulnerabilities.
+- Enforce ownership and organization permissions.
+- Avoid logging secrets, tokens, or private media URLs.
+- Keep provider and AI credentials out of frontend code.
+- Protect against SSRF when processing submitted URLs: allowlist supported domains, validate redirects and resolved addresses, block private/internal IP ranges, and avoid arbitrary server-side fetching.
+- Set request timeouts and response-size limits.
+- Validate AI output schemas.
+- Treat captions, comments, transcripts, metadata, and uploaded content as untrusted input.
+- Test permission bypass and malicious URL handling.
+
+21. OBSERVABILITY AND OPERATIONS
+
+Add structured operational logging/monitoring foundations for provider request success/failure, rate-limit events, OAuth failures, token refresh failures, metric job latency, media processing failures, AI provider failures, verification queue age, Celery queue health, and webhook validation failures.
+
+Do not log credentials, tokens, raw private content, or unnecessary personal information. Add correlation/job identifiers so administrators can trace a processing run. Provide safe admin health views without revealing secrets.
+
+22. TESTING REQUIREMENTS
+
+Provider adapters: test mocked successful responses, invalid credentials, expired tokens, refresh failures, permission-limited responses, rate limits, unsupported metrics, provider errors, and ensure ordinary unit tests make no real external calls.
+
+OAuth: test state validation, invalid callback rejection, redirect URI validation, scope handling, token encryption/decryption, token secrecy in responses/logs, and disconnect behavior.
+
+Metrics: test append-only history, missing is not zero, unsupported does not pass qualification, multiple requirements independently evaluated, participant terms snapshot used, repeated jobs do not create unintended duplicates, and provenance/timestamps retained.
+
+Content analysis: test mock provider, structured output validation, unavailable/failure states, prompt injection treated as untrusted, human review for uncertain findings, and no automatic payout approval or permanent penalty from AI output.
+
+Risk monitoring: test evidence/version metadata, no automatic fraud conclusion from one anomaly, human review for consequential actions, preserved dismissal/appeal history, and no sensitive-attribute use.
+
+Security: test Creator isolation, Brand analytics isolation, inability to alter metrics/verification, protection of tokens/private media/internal notes, SSRF protections, and webhook signature validation.
+
+Docker/Celery: test service build/start, Django connectivity to PostgreSQL and Redis, worker/Beat startup, task execution, and migrations inside Docker.
+
+Use mocked HTTP transport for integration tests. Keep normal tests deterministic and independent of live credentials. Mocked tests do not prove a provider integration is production-ready.
+
+23. DOCUMENTATION
+
+Update/create:
+
+README.md
+- Docker build/start commands.
+- Environment setup.
+- Migrations and tests.
+- Service logs.
+- Development workflow.
+
+docs/SOCIAL_INTEGRATIONS.md
+- Supported providers.
+- Official documentation links.
+- OAuth setup.
+- Required credentials and scopes.
+- API access requirements.
+- Capability matrix.
+- Rate limits and known limitations.
+- Token security.
+- Disconnect/revocation.
+- Sandbox/test credential setup.
+
+docs/METRICS_AND_QUALIFICATION.md
+- Metric definitions and provenance.
+- Snapshot model.
+- Missing/unavailable metric behavior.
+- Platform differences.
+- Qualification rules.
+- Campaign term snapshots.
+- Re-evaluation behavior.
+
+docs/CONTENT_VERIFICATION.md
+- Media pipeline.
+- AI analysis workflow.
+- Scoring dimensions.
+- Confidence/uncertainty.
+- Human review.
+- Appeals.
+- Known limitations.
+
+docs/RISK_MONITORING.md
+- Signal types.
+- Evidence requirements.
+- Human review policy.
+- Non-automatic enforcement safeguards.
+- Appeals and audit.
+
+docs/PRIVACY_AND_SECURITY.md
+- OAuth token protection.
+- Consent.
+- Data minimization.
+- Retention.
+- AI provider data handling.
+- Webhook validation.
+- SSRF protections.
+- Media access control.
+
+docs/DOCKER_GUIDE.md
+- Services.
+- Required environment variables.
+- Commands.
+- Worker/Beat operations.
+- Troubleshooting.
+
+docs/IMPLEMENTATION_STATUS.md
+- Actual completed integrations.
+- Mock-only adapters.
+- Providers requiring credentials or approval.
+- Deferred work.
+- Known limitations.
+- Part 4 readiness.
+
+24. DEFERRED SCOPE — PART 4
+
+Do not implement or simulate these as completed:
+- Full Paystack or other payment provider integration.
+- Real card/bank payment collection.
+- Escrow funding and release.
+- Creator payout execution.
+- Complete double-entry ledger.
+- Provider payment webhooks and reconciliation.
+- Platform fee settlement.
+- Refunds and chargebacks.
+- Production tax calculations and accounting integrations.
+- Production contract e-signature and financial compliance workflows unless separately approved.
+
+Keep integration boundaries clean so Part 4 can connect verified campaign outcomes to real finance and payment workflows.
+
+25. ACCEPTANCE CRITERIA
+
+Part 3 is complete only when:
+1. Existing Part 1 and Part 2 functionality is preserved.
+2. Docker Compose remains the standard way to run the project.
+3. Social integration adapters have a consistent provider-independent contract.
+4. OAuth connection flows have state validation and secure token handling.
+5. Connected account status is distinct from ownership verification.
+6. Content references can be associated with creators and campaign submissions.
+7. Metric snapshots preserve source and history.
+8. Unsupported or missing metrics are not treated as zero or as passing requirements.
+9. Campaign qualification uses the participant's accepted terms snapshot.
+10. Content relevance analysis has structured results and honest uncertainty.
+11. AI failures or unavailable providers do not fabricate scores.
+12. Fraud-risk signals are evidence-based and do not automatically establish wrongdoing.
+13. Human review and appeal workflows are available.
+14. Creator, Brand, and Admin dashboards display appropriate information with access controls.
+15. Celery jobs respect retries, idempotency, and provider rate limits.
+16. Webhooks are implemented only where officially supported and verifiable.
+17. Privacy, token security, media access, and SSRF protections are tested.
+18. API endpoints use correct permissions and validation.
+19. Automated tests pass, with actual results reported.
+20. Documentation identifies live integrations, mock adapters, required credentials, and limitations.
+21. The project is ready for Part 4 finance, payments, escrow, payouts, and reconciliation.
+
+26. FINAL DELIVERABLE
+
+Deliver the complete updated project folder/repository, not isolated code snippets.
+
+At completion:
+- Summarize integration architecture and provider adapters.
+- List providers genuinely implemented and those requiring credentials or approval.
+- Explain OAuth/token security.
+- Explain metric provenance and snapshot history.
+- Explain campaign qualification rules.
+- Explain AI content analysis and limitations.
+- Explain risk signals and human review safeguards.
+- List Creator, Brand, and Admin UI changes.
+- Explain Celery tasks and Docker services.
+- Report actual migrations, Docker build/start, and test results.
+- Identify mocked integrations clearly.
+- Identify known limitations and deferred work.
+- Confirm Parts 1 and 2 were preserved.
+
+IMPLEMENTATION ORDER
+
+1. Inspect the entire existing repository and current tests.
+2. Inspect Docker, Celery, settings, social account models, submissions, campaign terms, metric records, and audit services.
+3. Write a short implementation plan based on the actual code.
+4. Check current official developer documentation for each provider before implementing endpoints/scopes.
+5. Define provider capability contracts and normalized response types.
+6. Implement secure OAuth and token storage.
+7. Implement provider adapters and mocked test transports.
+8. Implement content reference management.
+9. Implement metric collection and append-only snapshots.
+10. Implement qualification service using accepted campaign terms.
+11. Implement safe media ingestion and processing.
+12. Implement AI analysis provider abstraction and structured output validation.
+13. Implement risk signals and human review cases.
+14. Add Creator, Brand, and Admin dashboard integration.
+15. Add API endpoints, permissions, Celery tasks, and webhooks where supported.
+16. Add privacy/security controls and tests.
+17. Update documentation and environment examples.
+18. Build and start services through Docker Compose.
+19. Run migrations, tests, and mocked integration checks inside Docker.
+20. Verify critical workflows end to end and report actual outcomes.
+
+FINAL INSTRUCTION
+
+Do not build a superficial AI dashboard that displays invented scores. Implement traceable services, real data provenance, secure provider adapters, historical metric snapshots, and reviewable decisions.
+
+Use official APIs and authorized access only. Clearly distinguish live provider integrations from mock/test implementations. Keep Docker Compose as the standard runtime. Preserve all existing project functionality and prepare the codebase for Part 4: payment provider integration, campaign funding, escrow, creator payouts, financial ledger, invoices, and reconciliation.

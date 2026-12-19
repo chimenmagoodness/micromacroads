@@ -1,0 +1,212 @@
+{% extends 'base/public_base.html' %}{% block content %}
+<section class="hero">
+  <div class="hero-copy">
+    <span class="pill"><i></i> CREATOR PARTNERSHIPS, MADE CLEARER</span>
+    <h1>Great content starts with a <em>good partnership.</em></h1>
+    <p>
+      micromacro Ads helps brands work with creators through clear campaigns,
+      thoughtful content and licensing terms everyone understands.
+    </p>
+    <div class="hero-actions">
+      <a
+        class="button button-primary"
+        href="{% url 'accounts:signup' %}?role=brand"
+        >I’m a brand <span>↗</span></a
+      ><a
+        class="button button-outline"
+        href="{% url 'accounts:signup' %}?role=creator"
+        >I’m a creator <span>↗</span></a
+      >
+    </div>
+    <div class="hero-trust">
+      <span>Clear deliverables</span><span>Creator-led rights</span
+      ><span>Transparent terms</span>
+    </div>
+  </div>
+  <div class="hero-art">
+    <div class="art-note note-top">
+      <span class="tiny-mark">01</span>
+      <div>
+        <b>Brief, meet creator</b
+        ><small>Shared expectations from day one</small>
+      </div>
+    </div>
+    <div class="art-window">
+      <div class="window-top">
+        <span></span><span></span><span></span
+        ><small>CAMPAIGN SNAPSHOT · DEMO</small>
+      </div>
+      <div class="poster">
+        <div class="poster-shape shape-one"></div>
+        <div class="poster-shape shape-two"></div>
+        <div class="poster-caption">
+          <span>CREATOR CAMPAIGN</span
+          ><b>Everyday<br />moments, made<br />meaningful.</b
+          ><small>Sample creative brief</small>
+        </div>
+      </div>
+      <div class="window-footer">
+        <span>Creator places</span><b>12 <small>· sample</small></b
+        ><span class="line-meter"><i></i></span
+        ><small>Capacity displayed clearly</small>
+      </div>
+    </div>
+    <div class="art-note note-bottom">
+      <span class="yellow-icon">✳</span>
+      <div>
+        <b>Rights stay in focus</b
+        ><small>Agree on usage before content is used</small>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="section process">
+  <div class="section-heading">
+    <p class="eyebrow">A BETTER WAY TO COLLABORATE</p>
+    <h2>From first brief to final post.</h2>
+    <p>
+      One considered workflow for creator campaigns and existing video
+      licensing.
+    </p>
+  </div>
+  <div class="steps">
+    <article>
+      <span>01</span>
+      <h3>Set a clear brief</h3>
+      <p>
+        Choose your audience, platforms, creator capacity, reward and deadlines.
+      </p>
+    </article>
+    <article>
+      <span>02</span>
+      <h3>Find the right fit</h3>
+      <p>
+        Creators can review the scope and decide whether the opportunity suits
+        them.
+      </p>
+    </article>
+    <article>
+      <span>03</span>
+      <h3>Make good work</h3>
+      <p>
+        Track submissions, feedback and performance requirements in one
+        workspace.
+      </p>
+    </article>
+    <article>
+      <span>04</span>
+      <h3>Respect the rights</h3>
+      <p>
+        Agree on duration, territory and usage before licensed content goes
+        live.
+      </p>
+    </article>
+  </div>
+</section>
+<section class="section split-section">
+  <div>
+    <p class="eyebrow">MADE FOR BOTH SIDES</p>
+    <h2>Good for the people behind the work.</h2>
+    <p>
+      Campaign expectations should be easy to understand and straightforward to
+      follow.
+    </p>
+    <div class="benefit-card">
+      <span class="benefit-num">A</span>
+      <div>
+        <h3>For brands</h3>
+        <p>
+          Plan capacity, budget and deliverables. Review creator content with a
+          clear view of each next step.
+        </p>
+        <a href="{% url 'public:brands' %}">Explore brand tools ↗</a>
+      </div>
+    </div>
+    <div class="benefit-card">
+      <span class="benefit-num yellow-icon">C</span>
+      <div>
+        <h3>For creators</h3>
+        <p>
+          Discover relevant campaigns, see reward terms and understand how your
+          content may be used.
+        </p>
+        <a href="{% url 'public:creators' %}">Explore creator tools ↗</a>
+      </div>
+    </div>
+  </div>
+  <div class="quote-card">
+    <span class="quote-mark">“</span>
+    <p>
+      Clear scope. Clear rights. A better way to bring creator ideas to life.
+    </p>
+    <small>MICROMACRO ADS · PRODUCT PRINCIPLE</small>
+    <div class="quote-stamp">MADE FOR<br />GOOD WORK</div>
+  </div>
+</section>
+<section class="section marketplace-band">
+  <div>
+    <p class="eyebrow">THE CONTENT MARKETPLACE</p>
+    <h2>Find content that already feels real.</h2>
+    <p>
+      Discover existing creator videos and review the rights they’re offered
+      for, from organic reposting to paid advertising usage.
+    </p>
+    <a class="button button-dark" href="{% url 'public:marketplace' %}"
+      >Explore sample listings</a
+    ><small class="block-note"
+      >Sample listings only · use rights are not granted through this
+      preview.</small
+    >
+  </div>
+  <div class="rights-list">
+    <div>
+      <span>01</span><b>Organic reposting</b
+      ><small>Creator content on brand-owned channels</small>
+    </div>
+    <div>
+      <span>02</span><b>Paid advertising</b
+      ><small>Usage scope agreed before activation</small>
+    </div>
+    <div>
+      <span>03</span><b>Creator-authorized ads</b
+      ><small>Authorization depends on supported platforms</small>
+    </div>
+    <div>
+      <span>04</span><b>IP transfer</b
+      ><small>A separate, explicit agreement is required</small>
+    </div>
+  </div>
+</section>
+<section class="section featured">
+  <div class="section-heading row-heading">
+    <div>
+      <p class="eyebrow">A LOOK INSIDE</p>
+      <h2>Sample campaigns, real clarity.</h2>
+    </div>
+    <span class="badge badge-yellow">FICTIONAL DEMO CONTENT</span>
+  </div>
+  <div class="featured-grid">
+    {% for name,detail,reward in featured %}
+    <article class="feature-card">
+      <div class="feature-art">
+        <span class="feature-chip">SAMPLE CAMPAIGN</span>
+        <div class="feature-orb"></div>
+        <b>{{ name }}</b>
+      </div>
+      <div class="feature-body">
+        <span>{{ detail }}</span><b>{{ reward }}</b>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+<section class="cta-band">
+  <p class="eyebrow">START WITH A BETTER BRIEF</p>
+  <h2>Make your next creator partnership count.</h2>
+  <div>
+    <a class="button button-dark" href="{% url 'accounts:signup' %}"
+      >Create an account</a
+    ><a class="cta-link" href="{% url 'public:faq' %}">See how it works ↗</a>
+  </div>
+</section>
+{% endblock %}

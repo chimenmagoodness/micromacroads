@@ -1,0 +1,55 @@
+{% extends 'base/public_base.html' %}{% block title %}{{ title }} · micromacro
+Ads{% endblock %}{% block content %}
+<section class="simple-hero">
+  <p class="eyebrow">MICROMACRO ADS</p>
+  <h1>{{ title }}</h1>
+  <p>{{ intro }}</p>
+  {% if slug == 'marketplace' %}<span class="badge badge-yellow"
+    >FICTIONAL SAMPLE LISTINGS · RIGHTS NOT GRANTED</span
+  >{% endif %}
+</section>
+<section class="section page-content">
+  {% if slug == 'faq' or slug == 'help' %}{% for question,answer in faq %}
+  <details class="faq-item">
+    <summary>{{ question }}<span>＋</span></summary>
+    <p>{{ answer }}</p>
+  </details>
+  {% endfor %}{% elif slug == 'marketplace' %}
+  <div class="featured-grid">
+    {% for name,detail,reward in featured %}
+    <article class="feature-card">
+      <div class="feature-art">
+        <span class="feature-chip">DEMO LISTING</span>
+        <div class="feature-orb"></div>
+        <b>{{ name }}</b>
+      </div>
+      <div class="feature-body">
+        <span>{{ detail }}</span><b>{{ reward }}</b>
+      </div>
+      <p class="muted">
+        Usage terms, territory and duration require agreement before use.
+      </p>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="content-card">
+    <h2>Built around clear expectations</h2>
+    <p>
+      Campaigns show deliverables, fixed creator capacity, rewards and deadlines
+      before participation. Performance requirements can include minimum views
+      and minimum likes, shown as separate targets.
+    </p>
+    <h2>Rights and trust stay visible</h2>
+    <p>
+      Organic reposting, paid advertising use, creator-authorized ads and
+      intellectual-property transfer are distinct usage types. Sample content
+      does not grant usage rights.
+    </p>
+    <a class="button button-primary" href="{% url 'accounts:signup' %}"
+      >Get started</a
+    >
+  </div>
+  {% endif %}
+</section>
+{% endblock %}
